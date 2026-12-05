@@ -1,0 +1,1358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CBB Watchlist Hub — 50-Team Live Tracker</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Barlow Condensed for Sports Broadcast Numerals -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Barlow Condensed', 'sans-serif'],
+          },
+          colors: {
+            navy: '#0f172a',
+            hardwood: '#ea580c',
+            court: '#f1f5f9',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Tabular numbers for scores, records, and standings alignment */
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    /* Custom subtle scrollbar for horizontal tabs on mobile */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* Smooth modal transitions */
+    .modal-backdrop {
+      transition: opacity 0.2s ease-out;
+    }
+  </style>
+</head>
+<body class="bg-court text-slate-900 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- Sticky Broadcast Header -->
+  <header class="sticky top-0 z-30 bg-navy text-white shadow-lg border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <!-- Top Bar: Brand, Date & Refresh Controls -->
+      <div class="py-3.5 flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/80">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-hardwood flex items-center justify-center shadow-inner shrink-0">
+            <i data-lucide="trophy" class="w-5 h-5 text-white"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="font-display text-2xl sm:text-3xl font-extrabold tracking-tight uppercase leading-none">
+                CBB Watchlist <span class="text-hardwood">50</span>
+              </h1>
+              <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-800 text-slate-300 border border-slate-700">
+                NCAA D1 MEN'S
+              </span>
+            </div>
+            <p id="header-date-subtitle" class="text-xs text-slate-400 mt-0.5">
+              Loading local schedule date...
+            </p>
+          </div>
+        </div>
+
+        <!-- Right Controls: Date Override + Refresh -->
+        <div class="flex items-center gap-2 sm:gap-3">
+          <div class="hidden md:flex items-center gap-1.5 bg-slate-800/90 border border-slate-700 rounded-xl px-2.5 py-1.5">
+            <label for="base-date-picker" class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Today:</label>
+            <input type="date" id="base-date-picker" class="bg-transparent text-xs text-white font-medium focus:outline-none cursor-pointer" />
+          </div>
+
+          <button id="refresh-btn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-xs font-semibold text-white border border-slate-700 transition-colors cursor-pointer">
+            <i data-lucide="refresh-cw" id="refresh-icon" class="w-3.5 h-3.5 text-hardwood"></i>
+            <span>Refresh Live Data</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav aria-label="Dashboard Sections" class="flex items-center gap-1 overflow-x-auto no-scrollbar py-2">
+        <button data-tab="daily-hub" class="nav-tab active-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition-all bg-hardwood text-white shadow-sm">
+          Daily Hub
+        </button>
+        <button data-tab="top-25" class="nav-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition-all text-slate-300 hover:text-white hover:bg-slate-800">
+          AP Top 25 <span id="top25-count-badge" class="ml-1 px-1.5 py-0.2 rounded-full text-[10px] bg-slate-700 text-slate-200 tabular-nums">0</span>
+        </button>
+        <div class="h-4 w-px bg-slate-700 mx-1 shrink-0"></div>
+        <button data-tab="Big Ten" class="nav-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition-all text-slate-300 hover:text-white hover:bg-slate-800">
+          Big Ten
+        </button>
+        <button data-tab="Big 12" class="nav-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition-all text-slate-300 hover:text-white hover:bg-slate-800">
+          Big 12
+        </button>
+        <button data-tab="SEC" class="nav-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition-all text-slate-300 hover:text-white hover:bg-slate-800">
+          SEC
+        </button>
+        <button data-tab="ACC" class="nav-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition-all text-slate-300 hover:text-white hover:bg-slate-800">
+          ACC
+        </button>
+        <button data-tab="Big East" class="nav-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition-all text-slate-300 hover:text-white hover:bg-slate-800">
+          Big East
+        </button>
+        <button data-tab="Mid-Majors" class="nav-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition-all text-slate-300 hover:text-white hover:bg-slate-800">
+          Mid-Majors
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Global Error / Warning Banner -->
+  <div id="error-banner" class="hidden max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-4">
+    <div class="bg-red-50 border border-red-200 text-red-800 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+      <div class="flex items-start sm:items-center gap-3">
+        <i data-lucide="alert-triangle" class="w-5 h-5 text-red-600 shrink-0 mt-0.5 sm:mt-0"></i>
+        <div>
+          <p class="text-sm font-semibold">Live Feed Notice</p>
+          <p id="error-banner-msg" class="text-xs text-red-700">Some ESPN endpoints took longer than expected or are temporarily unavailable.</p>
+        </div>
+      </div>
+      <button id="retry-fetch-btn" class="px-3.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold shrink-0 self-start sm:self-auto transition-colors">
+        Retry Connection
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Content Container -->
+  <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- Initial Loading State -->
+    <div id="global-loader" class="py-20 flex flex-col items-center justify-center text-center">
+      <div class="w-12 h-12 rounded-full border-4 border-slate-200 border-t-hardwood animate-spin mb-4"></div>
+      <h2 class="text-base font-semibold text-slate-800">Syncing Live NCAA Basketball Feeds...</h2>
+      <p class="text-xs text-slate-500 mt-1">Fetching scores, AP Top 25 rankings, and conference standings for your 50 teams.</p>
+    </div>
+
+    <!-- VIEW 1: DAILY HUB -->
+    <div id="view-daily-hub" class="hidden space-y-10">
+      
+      <!-- Top Section: Yesterday's Results -->
+      <section aria-labelledby="yesterday-heading">
+        <div class="flex flex-wrap items-end justify-between gap-2 mb-4 pb-2 border-b border-slate-200">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
+              <h2 id="yesterday-heading" class="font-display text-2xl sm:text-3xl font-bold uppercase tracking-tight text-slate-900">
+                Yesterday's Results
+              </h2>
+            </div>
+            <p id="yesterday-date-label" class="text-xs sm:text-sm text-slate-500 font-medium mt-0.5">
+              —
+            </p>
+          </div>
+          <span id="yesterday-game-count" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-600 tabular-nums">
+            0 Games
+          </span>
+        </div>
+
+        <div id="yesterday-games-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <!-- Yesterday game cards injected here -->
+        </div>
+      </section>
+
+      <!-- Bottom Section: Today's Schedule -->
+      <section aria-labelledby="today-heading">
+        <div class="flex flex-wrap items-end justify-between gap-2 mb-4 pb-2 border-b border-slate-200">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-hardwood"></span>
+              <h2 id="today-heading" class="font-display text-2xl sm:text-3xl font-bold uppercase tracking-tight text-slate-900">
+                Today's Schedule
+              </h2>
+            </div>
+            <p id="today-date-label" class="text-xs sm:text-sm text-slate-500 font-medium mt-0.5">
+              —
+            </p>
+          </div>
+          <span id="today-game-count" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-600 tabular-nums">
+            0 Games
+          </span>
+        </div>
+
+        <div id="today-games-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <!-- Today game cards injected here -->
+        </div>
+      </section>
+
+    </div>
+
+    <!-- VIEW 2: AP TOP 25 (FILTERED TO 47 WATCHLIST TEAMS) -->
+    <div id="view-top-25" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-5 pb-4 border-b border-slate-100">
+          <div>
+            <h2 class="font-display text-2xl sm:text-3xl font-bold uppercase tracking-tight text-slate-900">
+              AP Top 25 — Watchlist Teams
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+              Showing only teams from your 50-team watchlist currently ranked in the national AP Poll. Click any team for full schedule.
+            </p>
+          </div>
+          <span id="ap-poll-edition" class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700">
+            Current AP Poll
+          </span>
+        </div>
+
+        <div id="top25-list-container" class="divide-y divide-slate-100">
+          <!-- Ranked watchlist teams injected here -->
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 3: CONFERENCE STANDINGS TABS -->
+    <div id="view-conference" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-5 sm:p-6 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 id="conf-view-title" class="font-display text-2xl sm:text-3xl font-bold uppercase tracking-tight text-slate-900">
+              Conference Standings
+            </h2>
+            <p id="conf-view-subtitle" class="text-xs sm:text-sm text-slate-500 mt-0.5">
+              Actual conference standing & records for your tracked teams. Click any team to view their full schedule.
+            </p>
+          </div>
+          <span id="conf-team-count" class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 tabular-nums">
+            0 Tracked Teams
+          </span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-500 font-bold">
+                <th class="py-3.5 px-4 sm:px-6 w-24">Conf Rank</th>
+                <th class="py-3.5 px-4">Team</th>
+                <th id="conf-col-header" class="py-3.5 px-4 hidden">Conference</th>
+                <th class="py-3.5 px-4 text-right">Conf Record</th>
+                <th class="py-3.5 px-4 sm:px-6 text-right">Overall Record</th>
+              </tr>
+            </thead>
+            <tbody id="conf-standings-tbody" class="divide-y divide-slate-100 text-sm">
+              <!-- Standings rows injected here -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 py-5 mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <p>Tracking 50 NCAA Division I Men's Basketball Programs • Updates automatically via ESPN Public Feeds</p>
+      <p id="last-synced-timestamp" class="tabular-nums">Last synced: —</p>
+    </div>
+  </footer>
+
+  <!-- INTERACTIVE TEAM SCHEDULE MODAL -->
+  <div id="schedule-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-3 sm:p-6 bg-slate-950/70 backdrop-blur-xs modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-team-name">
+    <div class="bg-white w-full max-w-3xl max-h-[90vh] rounded-3xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden">
+      
+      <!-- Modal Header -->
+      <div class="bg-navy text-white px-5 py-4 sm:px-6 sm:py-5 flex items-center justify-between gap-4 shrink-0">
+        <div class="flex items-center gap-3.5 min-w-0">
+          <img id="modal-team-logo" src="" alt="" class="w-12 h-12 rounded-2xl bg-white p-1.5 object-contain shrink-0" />
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span id="modal-ap-badge" class="hidden px-2 py-0.5 rounded bg-hardwood text-white text-xs font-extrabold tabular-nums">#1</span>
+              <h3 id="modal-team-name" class="font-display text-2xl sm:text-3xl font-extrabold uppercase tracking-tight truncate">
+                Team Name
+              </h3>
+            </div>
+            <p id="modal-team-meta" class="text-xs sm:text-sm text-slate-300 mt-0.5 tabular-nums">
+              Conference • Overall: 0-0 • Conf: 0-0
+            </p>
+          </div>
+        </div>
+        <button id="close-modal-btn" aria-label="Close Schedule Modal" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors shrink-0">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Modal Body (Scrollable Schedule) -->
+      <div id="modal-body" class="p-5 sm:p-6 overflow-y-auto space-y-6 flex-grow bg-slate-50/60">
+        <!-- Modal Loader -->
+        <div id="modal-loader" class="py-16 flex flex-col items-center justify-center text-center">
+          <div class="w-10 h-10 rounded-full border-4 border-slate-200 border-t-hardwood animate-spin mb-3"></div>
+          <p class="text-sm font-medium text-slate-600">Loading full season schedule...</p>
+        </div>
+
+        <!-- Modal Error -->
+        <div id="modal-error" class="hidden py-10 text-center">
+          <p class="text-sm font-semibold text-red-600">Unable to load team schedule right now.</p>
+          <p class="text-xs text-slate-500 mt-1">Please try again in a moment.</p>
+        </div>
+
+        <!-- Schedule Content -->
+        <div id="modal-schedule-content" class="hidden space-y-7">
+          <!-- Upcoming Games -->
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <h4 class="font-display text-xl font-bold uppercase tracking-tight text-slate-900 flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-hardwood"></span> Upcoming Games
+              </h4>
+              <span id="modal-upcoming-count" class="text-xs font-semibold text-slate-500 tabular-nums">0 games</span>
+            </div>
+            <div id="modal-upcoming-list" class="bg-white rounded-2xl border border-slate-200 divide-y divide-slate-100 overflow-hidden shadow-xs">
+              <!-- Upcoming items -->
+            </div>
+          </div>
+
+          <!-- Completed Results -->
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <h4 class="font-display text-xl font-bold uppercase tracking-tight text-slate-900 flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-emerald-600"></span> Completed Results
+              </h4>
+              <span id="modal-completed-count" class="text-xs font-semibold text-slate-500 tabular-nums">0 games</span>
+            </div>
+            <div id="modal-completed-list" class="bg-white rounded-2xl border border-slate-200 divide-y divide-slate-100 overflow-hidden shadow-xs">
+              <!-- Completed items -->
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * 1. WATCHLIST CONFIGURATION (EXACT 49 TEAMS WITH ESPN IDs & CONFERENCES)
+     * ============================================================================
+     * Pre-mapped with official ESPN team IDs, display names, aliases, and dashboard
+     * tab groupings so matching works reliably across Scoreboard, Rankings, and Standings.
+     */
+    const WATCHLIST_TEAMS = [
+      // ACC (7)
+      { id: '153', name: 'North Carolina', shortName: 'UNC', tab: 'ACC', actualConf: 'ACC', aliases: ['unc', 'north carolina', 'north carolina tar heels'] },
+      { id: '97',  name: 'Louisville', shortName: 'Louisville', tab: 'ACC', actualConf: 'ACC', aliases: ['louisville', 'louisville cardinals'] },
+      { id: '2390', name: 'Miami (FL)', shortName: 'Miami', tab: 'ACC', actualConf: 'ACC', aliases: ['miami', 'miami (fl)', 'miami hurricanes'] },
+      { id: '228', name: 'Clemson', shortName: 'Clemson', tab: 'ACC', actualConf: 'ACC', aliases: ['clemson', 'clemson tigers'] },
+      { id: '258', name: 'Virginia', shortName: 'Virginia', tab: 'ACC', actualConf: 'ACC', aliases: ['virginia', 'virginia cavaliers', 'uva'] },
+      { id: '52',  name: 'Florida State', shortName: 'Florida State', tab: 'ACC', actualConf: 'ACC', aliases: ['florida state', 'florida st', 'fsu', 'florida state seminoles'] },
+      { id: '150', name: 'Duke', shortName: 'Duke', tab: 'ACC', actualConf: 'ACC', aliases: ['duke', 'duke blue devils'] },
+
+      // Big Ten (12)
+      { id: '130', name: 'Michigan', shortName: 'Michigan', tab: 'Big Ten', actualConf: 'Big Ten', aliases: ['michigan', 'michigan wolverines'] },
+      { id: '26',  name: 'UCLA', shortName: 'UCLA', tab: 'Big Ten', actualConf: 'Big Ten', aliases: ['ucla', 'ucla bruins'] },
+      { id: '356', name: 'Illinois', shortName: 'Illinois', tab: 'Big Ten', actualConf: 'Big Ten', aliases: ['illinois', 'illinois fighting illini'] },
+      { id: '275', name: 'Wisconsin', shortName: 'Wisconsin', tab: 'Big Ten', actualConf: 'Big Ten', aliases: ['wisconsin', 'wisconsin badgers'] },
+      { id: '158', name: 'Nebraska', shortName: 'Nebraska', tab: 'Big Ten', actualConf: 'Big Ten', aliases: ['nebraska', 'nebraska cornhuskers'] },
+      { id: '2294', name: 'Iowa', shortName: 'Iowa', tab: 'Big Ten', actualConf: 'Big Ten', aliases: ['iowa', 'iowa hawkeyes'] },
+      { id: '2509', name: 'Purdue', shortName: 'Purdue', tab: 'Big Ten', actualConf: 'Big Ten', aliases: ['purdue', 'purdue boilermakers'] },
+      { id: '127', name: 'Michigan State', shortName: 'Michigan St', tab: 'Big Ten', actualConf: 'Big Ten', aliases: ['michigan state', 'michigan st', 'msu', 'michigan state spartans'] },
+      { id: '30',  name: 'USC', shortName: 'USC', tab: 'Big Ten', actualConf: 'Big Ten', aliases: ['usc', 'usc trojans', 'southern california'] },
+      { id: '84',  name: 'Indiana', shortName: 'Indiana', tab: 'Big Ten', actualConf: 'Big Ten', aliases: ['indiana', 'indiana hoosiers'] },
+      { id: '194', name: 'Ohio State', shortName: 'Ohio State', tab: 'Big Ten', actualConf: 'Big Ten', aliases: ['ohio state', 'ohio st', 'osu', 'ohio state buckeyes'] },
+      { id: '120', name: 'Maryland', shortName: 'Maryland', tab: 'Big Ten', actualConf: 'Big Ten', aliases: ['maryland', 'maryland terrapins'] },
+
+      // SEC (11)
+      { id: '57',  name: 'Florida', shortName: 'Florida', tab: 'SEC', actualConf: 'SEC', aliases: ['florida', 'florida gators'] },
+      { id: '333', name: 'Alabama', shortName: 'Alabama', tab: 'SEC', actualConf: 'SEC', aliases: ['alabama', 'alabama crimson tide'] },
+      { id: '96',  name: 'Kentucky', shortName: 'Kentucky', tab: 'SEC', actualConf: 'SEC', aliases: ['kentucky', 'kentucky wildcats'] },
+      { id: '8',   name: 'Arkansas', shortName: 'Arkansas', tab: 'SEC', actualConf: 'SEC', aliases: ['arkansas', 'arkansas razorbacks'] },
+      { id: '238', name: 'Vanderbilt', shortName: 'Vanderbilt', tab: 'SEC', actualConf: 'SEC', aliases: ['vanderbilt', 'vanderbilt commodores'] },
+      { id: '99',  name: 'LSU', shortName: 'LSU', tab: 'SEC', actualConf: 'SEC', aliases: ['lsu', 'lsu tigers', 'louisiana state'] },
+      { id: '2',   name: 'Auburn', shortName: 'Auburn', tab: 'SEC', actualConf: 'SEC', aliases: ['auburn', 'auburn tigers'] },
+      { id: '251', name: 'Texas', shortName: 'Texas', tab: 'SEC', actualConf: 'SEC', aliases: ['texas', 'texas longhorns'] },
+      { id: '2633', name: 'Tennessee', shortName: 'Tennessee', tab: 'SEC', actualConf: 'SEC', aliases: ['tennessee', 'tennessee volunteers'] },
+      { id: '142', name: 'Missouri', shortName: 'Missouri', tab: 'SEC', actualConf: 'SEC', aliases: ['missouri', 'mizzou', 'missouri tigers'] },
+      { id: '61',  name: 'Georgia', shortName: 'Georgia', tab: 'SEC', actualConf: 'SEC', aliases: ['georgia', 'georgia bulldogs'] },
+
+      // Big 12 (7)
+      { id: '2305', name: 'Kansas', shortName: 'Kansas', tab: 'Big 12', actualConf: 'Big 12', aliases: ['kansas', 'kansas jayhawks'] },
+      { id: '12',  name: 'Arizona', shortName: 'Arizona', tab: 'Big 12', actualConf: 'Big 12', aliases: ['arizona', 'arizona wildcats'] },
+      { id: '248', name: 'Houston', shortName: 'Houston', tab: 'Big 12', actualConf: 'Big 12', aliases: ['houston', 'houston cougars'] },
+      { id: '66',  name: 'Iowa State', shortName: 'Iowa State', tab: 'Big 12', actualConf: 'Big 12', aliases: ['iowa state', 'iowa st', 'iowa state cyclones'] },
+      { id: '252', name: 'BYU', shortName: 'BYU', tab: 'Big 12', actualConf: 'Big 12', aliases: ['byu', 'brigham young', 'byu cougars'] },
+      { id: '197', name: 'Oklahoma State', shortName: 'Oklahoma St', tab: 'Big 12', actualConf: 'Big 12', aliases: ['oklahoma state', 'oklahoma st', 'oklahoma state cowboys'] },
+      { id: '9',   name: 'Arizona State', shortName: 'Arizona State', tab: 'Big 12', actualConf: 'Big 12', aliases: ['arizona state', 'arizona st', 'asu', 'arizona state sun devils'] },
+
+      // Big East (6)
+      { id: '41',  name: 'UConn', shortName: 'UConn', tab: 'Big East', actualConf: 'Big East', aliases: ['uconn', 'connecticut', 'uconn huskies'] },
+      { id: '2599', name: "St. John's", shortName: "St. John's", tab: 'Big East', actualConf: 'Big East', aliases: ["st. john's", 'st johns', 'saint johns', "st. john's red storm"] },
+      { id: '269', name: 'Marquette', shortName: 'Marquette', tab: 'Big East', actualConf: 'Big East', aliases: ['marquette', 'marquette golden eagles'] },
+      { id: '156', name: 'Creighton', shortName: 'Creighton', tab: 'Big East', actualConf: 'Big East', aliases: ['creighton', 'creighton bluejays'] },
+      { id: '222', name: 'Villanova', shortName: 'Villanova', tab: 'Big East', actualConf: 'Big East', aliases: ['villanova', 'villanova wildcats'] },
+      { id: '2507', name: 'Providence', shortName: 'Providence', tab: 'Big East', actualConf: 'Big East', aliases: ['providence', 'providence friars'] },
+
+      // Mid-Majors (7)
+      { id: '2250', name: 'Gonzaga', shortName: 'Gonzaga', tab: 'Mid-Majors', actualConf: 'WCC / Pac-12', aliases: ['gonzaga', 'gonzaga bulldogs'] },
+      { id: '2272', name: 'High Point', shortName: 'High Point', tab: 'Mid-Majors', actualConf: 'Big South', aliases: ['high point', 'high point panthers'] },
+      { id: '2253', name: 'Grand Canyon', shortName: 'GCU', tab: 'Mid-Majors', actualConf: 'Mountain West / WAC', aliases: ['gcu', 'grand canyon', 'grand canyon antelopes'] },
+      { id: '139', name: 'Saint Louis', shortName: 'St. Louis', tab: 'Mid-Majors', actualConf: 'Atlantic 10', aliases: ['st. louis', 'saint louis', 'st louis', 'saint louis billikens'] },
+      { id: '2670', name: 'VCU', shortName: 'VCU', tab: 'Mid-Majors', actualConf: 'Atlantic 10', aliases: ['vcu', 'virginia commonwealth', 'vcu rams'] },
+      { id: '261', name: 'Vermont', shortName: 'Vermont', tab: 'Mid-Majors', actualConf: 'America East', aliases: ['vermont', 'vermont catamounts'] },
+      { id: '2464', name: 'Northern Arizona', shortName: 'NAU', tab: 'Mid-Majors', actualConf: 'Big Sky', aliases: ['nau', 'northern arizona', 'northern arizona lumberjacks'] },
+    ];
+
+    // Fast lookup maps
+    const WATCHLIST_BY_ID = new Map(WATCHLIST_TEAMS.map(t => [String(t.id), t]));
+    const WATCHLIST_ALIAS_MAP = new Map();
+    WATCHLIST_TEAMS.forEach(team => {
+      team.aliases.forEach(alias => WATCHLIST_ALIAS_MAP.set(normalizeStr(alias), team));
+      WATCHLIST_ALIAS_MAP.set(normalizeStr(team.name), team);
+      WATCHLIST_ALIAS_MAP.set(normalizeStr(team.shortName), team);
+    });
+
+    /**
+     * ============================================================================
+     * 2. APPLICATION STATE & ENDPOINTS
+     * ============================================================================
+     */
+    const ESPN_BASE = 'https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball';
+    const ESPN_V2_BASE = 'https://site.api.espn.com/apis/v2/sports/basketball/mens-college-basketball';
+
+    const state = {
+      activeTab: 'daily-hub',
+      baseDate: new Date(), // Defaults to user's local Today
+      yesterdayGames: [],
+      todayGames: [],
+      apTop25All: [],       // Full AP Poll
+      apRanksById: {},      // { teamId: rankNumber }
+      teamProfiles: {},     // { teamId: { logo, overallRecord, confRecord, confRank, confName, displayName } }
+      pollHeadline: 'AP Top 25 Poll',
+    };
+
+    /**
+     * ============================================================================
+     * 3. UTILITY FUNCTIONS (DATES, MATCHING, FORMATTING)
+     * ============================================================================
+     */
+    function normalizeStr(str) {
+      return String(str || '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, '');
+    }
+
+    function matchWatchlistTeam(espnTeamObj) {
+      if (!espnTeamObj) return null;
+      const id = String(espnTeamObj.id || '');
+      if (WATCHLIST_BY_ID.has(id)) return WATCHLIST_BY_ID.get(id);
+
+      const candidates = [
+        espnTeamObj.location,
+        espnTeamObj.shortDisplayName,
+        espnTeamObj.displayName,
+        espnTeamObj.name,
+        espnTeamObj.abbreviation
+      ];
+      for (const c of candidates) {
+        if (!c) continue;
+        const norm = normalizeStr(c);
+        if (WATCHLIST_ALIAS_MAP.has(norm)) return WATCHLIST_ALIAS_MAP.get(norm);
+      }
+      return null;
+    }
+
+    // Format Date object as YYYYMMDD in local timezone
+    function toYYYYMMDD(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}${m}${d}`;
+    }
+
+    // Format Date object as YYYY-MM-DD for <input type="date">
+    function toInputDateValue(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    // Human-readable date string (e.g., "Thursday, November 19, 2026")
+    function formatLongDate(dateObj) {
+      return dateObj.toLocaleDateString(undefined, {
+        weekday: 'long',
+        month: 'long',
+        day: 'numeric',
+        year: 'numeric'
+      });
+    }
+
+    function getYesterdayDate(todayObj) {
+      const y = new Date(todayObj);
+      y.setDate(y.getDate() - 1);
+      return y;
+    }
+
+    function getTeamLogoUrl(teamId, fallbackUrl) {
+      if (fallbackUrl) return fallbackUrl;
+      return `https://a.espncdn.com/i/teamlogos/ncaa/500/${teamId}.png`;
+    }
+
+    function escapeHTML(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    /**
+     * ============================================================================
+     * 4. LIVE ESPN API FETCHERS
+     * ============================================================================
+     */
+    async function fetchJSON(url) {
+      const response = await fetch(url);
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status} from ${url}`);
+      }
+      return response.json();
+    }
+
+    // Initialize default profile records for all 49 teams
+    function initDefaultTeamProfiles() {
+      WATCHLIST_TEAMS.forEach(t => {
+        if (!state.teamProfiles[t.id]) {
+          state.teamProfiles[t.id] = {
+            id: t.id,
+            name: t.name,
+            shortName: t.shortName,
+            tab: t.tab,
+            actualConf: t.actualConf,
+            logo: getTeamLogoUrl(t.id),
+            overallRecord: '0-0',
+            confRecord: '0-0',
+            confRank: null,
+            winPct: 0
+          };
+        }
+      });
+    }
+
+    // Fetch AP Top 25 Rankings
+    async function fetchRankings() {
+      const data = await fetchJSON(`${ESPN_BASE}/rankings`);
+      const rankingsList = data.rankings || [];
+      // Prefer AP Top 25 poll
+      const apPoll = rankingsList.find(r =>
+        (r.name && r.name.toLowerCase().includes('ap')) ||
+        (r.shortName && r.shortName.toLowerCase().includes('ap'))
+      ) || rankingsList[0];
+
+      const newRanksById = {};
+      const allRanked = [];
+
+      if (apPoll && Array.isArray(apPoll.ranks)) {
+        state.pollHeadline = apPoll.headline || apPoll.name || 'AP Top 25 Poll';
+        apPoll.ranks.forEach(entry => {
+          const rankNum = entry.current;
+          const teamObj = entry.team || {};
+          const matched = matchWatchlistTeam(teamObj);
+          const recordSummary = entry.recordSummary || '';
+
+          if (matched) {
+            newRanksById[matched.id] = rankNum;
+            if (recordSummary && state.teamProfiles[matched.id]) {
+              state.teamProfiles[matched.id].overallRecord = recordSummary;
+            }
+          }
+
+          allRanked.push({
+            rank: rankNum,
+            previousRank: entry.previous,
+            teamId: String(teamObj.id || ''),
+            teamName: teamObj.location || teamObj.name || 'Unknown',
+            logo: teamObj.logo || (teamObj.logos && teamObj.logos[0]?.href) || getTeamLogoUrl(teamObj.id),
+            record: recordSummary,
+            watchlistTeam: matched
+          });
+        });
+      }
+
+      state.apRanksById = newRanksById;
+      state.apTop25All = allRanked;
+    }
+
+    // Fetch Conference Standings & Team Records
+    async function fetchStandingsAndTeams() {
+      // Fetch both standings and teams list in parallel for maximum resilience
+      const [standingsRes, teamsRes] = await Promise.allSettled([
+        fetchJSON(`${ESPN_V2_BASE}/standings`),
+        fetchJSON(`${ESPN_BASE}/teams?limit=400`)
+      ]);
+
+      // 1. Parse Teams list for logos & basic records if available
+      if (teamsRes.status === 'fulfilled') {
+        const sports = teamsRes.value?.sports || [];
+        const leagues = sports[0]?.leagues || [];
+        const teams = leagues[0]?.teams || [];
+        teams.forEach(item => {
+          const t = item.team || item;
+          const matched = matchWatchlistTeam(t);
+          if (matched && state.teamProfiles[matched.id]) {
+            const prof = state.teamProfiles[matched.id];
+            if (t.logos && t.logos[0]?.href) {
+              prof.logo = t.logos[0].href;
+            }
+            const recItems = t.record?.items || [];
+            const totalRec = recItems.find(r => r.type === 'total') || recItems[0];
+            if (totalRec?.summary) {
+              prof.overallRecord = totalRec.summary;
+            }
+          }
+        });
+      }
+
+      // 2. Parse Standings tree (children = conferences -> standings.entries = teams)
+      if (standingsRes.status === 'fulfilled') {
+        const conferences = standingsRes.value?.children || [];
+        conferences.forEach(conf => {
+          const confName = conf.shortName || conf.name || '';
+          const entries = conf.standings?.entries || [];
+
+          // Sort entries by conference win percentage / seed if not already ordered
+          entries.forEach((entry, idx) => {
+            const teamObj = entry.team || {};
+            const matched = matchWatchlistTeam(teamObj);
+            if (!matched) return;
+
+            const prof = state.teamProfiles[matched.id];
+            if (teamObj.logos && teamObj.logos[0]?.href) {
+              prof.logo = teamObj.logos[0].href;
+            }
+            if (confName) {
+              prof.actualConf = confName;
+            }
+
+            // Extract stats from entry.stats
+            const stats = entry.stats || [];
+            const overallStat = stats.find(s => s.name === 'overall' || s.type === 'total');
+            const confStat = stats.find(s => s.name === 'vs. Conf.' || s.type === 'vsconf' || s.shortDisplayName === 'CONF');
+            const playoffSeed = stats.find(s => s.name === 'playoffSeed');
+            const winPctStat = stats.find(s => s.name === 'winPercent');
+
+            if (overallStat?.displayValue) prof.overallRecord = overallStat.displayValue;
+            if (confStat?.displayValue) prof.confRecord = confStat.displayValue;
+            if (winPctStat?.value !== undefined) prof.winPct = Number(winPctStat.value);
+
+            // Actual standing position inside the conference (1-based index in ESPN's sorted standings)
+            prof.confRank = playoffSeed?.value ? Number(playoffSeed.value) : (idx + 1);
+          });
+        });
+      }
+    }
+
+    // Parse ESPN Scoreboard events and filter to games involving at least one of the 49 watchlist teams
+    function parseScoreboardEvents(data) {
+      const events = data?.events || [];
+      const filteredGames = [];
+
+      events.forEach(event => {
+        const comp = event.competitions?.[0];
+        if (!comp || !Array.isArray(comp.competitors)) return;
+
+        const homeComp = comp.competitors.find(c => c.homeAway === 'home') || comp.competitors[0];
+        const awayComp = comp.competitors.find(c => c.homeAway === 'away') || comp.competitors[1];
+        if (!homeComp || !awayComp) return;
+
+        const homeWatchlist = matchWatchlistTeam(homeComp.team);
+        const awayWatchlist = matchWatchlistTeam(awayComp.team);
+
+        // Include game if EITHER team is in our 49-team watchlist
+        if (!homeWatchlist && !awayWatchlist) return;
+
+        // Helper to format each side
+        const formatCompetitor = (compSide, watchlistMatch) => {
+          const t = compSide.team || {};
+          const teamId = String(t.id || '');
+          const overallRecObj = (compSide.records || []).find(r => r.type === 'total' || r.name === 'overall') || (compSide.records || [])[0];
+          const overallRecord = overallRecObj?.summary || (watchlistMatch && state.teamProfiles[watchlistMatch.id]?.overallRecord) || '';
+
+          // Sync live record back to profile if available
+          if (watchlistMatch && overallRecord && state.teamProfiles[watchlistMatch.id]) {
+            state.teamProfiles[watchlistMatch.id].overallRecord = overallRecord;
+          }
+
+          // Check AP rank from our rankings map or curatedRank on scoreboard
+          const curatedRank = compSide.curatedRank?.current;
+          const apRank = (watchlistMatch && state.apRanksById[watchlistMatch.id])
+            ? state.apRanksById[watchlistMatch.id]
+            : (curatedRank && curatedRank <= 25 ? curatedRank : null);
+
+          return {
+            id: teamId,
+            name: watchlistMatch ? watchlistMatch.shortName : (t.shortDisplayName || t.location || t.displayName || 'TBD'),
+            fullName: t.displayName || t.location || 'TBD',
+            logo: t.logo || getTeamLogoUrl(teamId),
+            score: compSide.score !== undefined ? String(compSide.score) : '',
+            winner: Boolean(compSide.winner),
+            record: overallRecord,
+            apRank,
+            watchlistTeam: watchlistMatch
+          };
+        };
+
+        const statusType = comp.status?.type || event.status?.type || {};
+        const stateStr = statusType.state || 'pre'; // 'pre', 'in', 'post'
+        const statusDetail = statusType.shortDetail || statusType.detail || '';
+
+        // Broadcast network
+        const broadcasts = comp.broadcasts || [];
+        let tvNetwork = '';
+        if (broadcasts.length > 0 && Array.isArray(broadcasts[0].names)) {
+          tvNetwork = broadcasts[0].names.join(', ');
+        } else if (comp.geoBroadcasts?.length > 0) {
+          tvNetwork = comp.geoBroadcasts[0]?.media?.shortName || '';
+        }
+
+        // Local tip-off time
+        const gameDate = new Date(event.date);
+        const localTimeStr = !isNaN(gameDate)
+          ? gameDate.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+          : statusDetail;
+
+        filteredGames.push({
+          id: event.id,
+          date: event.date,
+          localTime: localTimeStr,
+          statusState: stateStr,
+          statusDetail,
+          tvNetwork,
+          neutralSite: Boolean(comp.neutralSite),
+          away: formatCompetitor(awayComp, awayWatchlist),
+          home: formatCompetitor(homeComp, homeWatchlist)
+        });
+      });
+
+      return filteredGames;
+    }
+
+    // Fetch Yesterday and Today scoreboards
+    async function fetchDailyScoreboards() {
+      const todayObj = state.baseDate;
+      const yesterdayObj = getYesterdayDate(todayObj);
+
+      const yesterdayStr = toYYYYMMDD(yesterdayObj);
+      const todayStr = toYYYYMMDD(todayObj);
+
+      // groups=50 ensures all NCAA Division I games are included (not just Top 25 / featured)
+      const [yData, tData] = await Promise.all([
+        fetchJSON(`${ESPN_BASE}/scoreboard?dates=${yesterdayStr}&limit=300&groups=50`),
+        fetchJSON(`${ESPN_BASE}/scoreboard?dates=${todayStr}&limit=300&groups=50`)
+      ]);
+
+      state.yesterdayGames = parseScoreboardEvents(yData);
+      state.todayGames = parseScoreboardEvents(tData);
+    }
+
+    // Master Load Routine
+    async function loadAllDashboardData() {
+      const refreshIcon = document.getElementById('refresh-icon');
+      const errorBanner = document.getElementById('error-banner');
+      refreshIcon.classList.add('animate-spin');
+      errorBanner.classList.add('hidden');
+
+      initDefaultTeamProfiles();
+      updateDateHeaders();
+
+      try {
+        // Fetch rankings and standings first so records & ranks enrich the scoreboard cards
+        await Promise.allSettled([
+          fetchRankings(),
+          fetchStandingsAndTeams()
+        ]);
+
+        // Now fetch Yesterday & Today scoreboards
+        await fetchDailyScoreboards();
+
+        document.getElementById('global-loader').classList.add('hidden');
+        renderCurrentTab();
+
+        const now = new Date();
+        document.getElementById('last-synced-timestamp').textContent =
+          `Last synced: ${now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' })}`;
+      } catch (err) {
+        console.error('Dashboard fetch error:', err);
+        document.getElementById('global-loader').classList.add('hidden');
+        document.getElementById('error-banner-msg').textContent =
+          `Could not complete live data sync (${err.message}). Check your connection and click Retry.`;
+        errorBanner.classList.remove('hidden');
+        renderCurrentTab();
+      } finally {
+        refreshIcon.classList.remove('animate-spin');
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 5. UI RENDERING FUNCTIONS
+     * ============================================================================
+     */
+    function updateDateHeaders() {
+      const todayObj = state.baseDate;
+      const yesterdayObj = getYesterdayDate(todayObj);
+
+      document.getElementById('header-date-subtitle').textContent =
+        `Local Schedule • ${formatLongDate(todayObj)}`;
+      document.getElementById('yesterday-date-label').textContent = formatLongDate(yesterdayObj);
+      document.getElementById('today-date-label').textContent = formatLongDate(todayObj);
+      document.getElementById('base-date-picker').value = toInputDateValue(todayObj);
+    }
+
+    function renderCurrentTab() {
+      const top25Count = Object.keys(state.apRanksById).length;
+      document.getElementById('top25-count-badge').textContent = top25Count;
+
+      const viewDaily = document.getElementById('view-daily-hub');
+      const viewTop25 = document.getElementById('view-top-25');
+      const viewConf = document.getElementById('view-conference');
+
+      viewDaily.classList.add('hidden');
+      viewTop25.classList.add('hidden');
+      viewConf.classList.add('hidden');
+
+      if (state.activeTab === 'daily-hub') {
+        viewDaily.classList.remove('hidden');
+        renderDailyHub();
+      } else if (state.activeTab === 'top-25') {
+        viewTop25.classList.remove('hidden');
+        renderTop25Tab();
+      } else {
+        viewConf.classList.remove('hidden');
+        renderConferenceTab(state.activeTab);
+      }
+
+      lucide.createIcons();
+    }
+
+    // Build reusable HTML for a team's AP Rank badge + Clickable Name + Record
+    function buildTeamIdentityHTML(teamInfo, isWinner = false) {
+      const isWatchlist = Boolean(teamInfo.watchlistTeam);
+      const rankPill = teamInfo.apRank
+        ? `<span class="inline-flex items-center justify-center px-1.5 py-0.5 rounded bg-hardwood/15 text-hardwood font-extrabold text-[11px] tabular-nums shrink-0">#${teamInfo.apRank}</span>`
+        : '';
+
+      const recordSpan = teamInfo.record
+        ? `<span class="text-xs text-slate-500 font-medium tabular-nums shrink-0">(${escapeHTML(teamInfo.record)})</span>`
+        : '';
+
+      const nameWeight = isWinner ? 'font-bold text-slate-950' : 'font-semibold text-slate-800';
+      const clickableClasses = isWatchlist
+        ? `hover:text-hardwood underline decoration-slate-300 hover:decoration-hardwood underline-offset-2 cursor-pointer transition-colors`
+        : '';
+
+      const clickAttr = isWatchlist
+        ? `onclick="openTeamScheduleModal('${escapeHTML(teamInfo.watchlistTeam.id)}')"`
+        : '';
+
+      return `
+        <div class="flex items-center gap-2.5 min-w-0">
+          <img src="${escapeHTML(teamInfo.logo)}" alt="${escapeHTML(teamInfo.name)}" onerror="this.src='https://a.espncdn.com/i/teamlogos/ncaa/500/default.png'" class="w-7 h-7 object-contain shrink-0" />
+          <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
+            ${rankPill}
+            <button type="button" ${clickAttr} class="text-sm ${nameWeight} ${clickableClasses} truncate text-left">
+              ${escapeHTML(teamInfo.name)}
+            </button>
+            ${recordSpan}
+          </div>
+        </div>
+      `;
+    }
+
+    // Build a single Game Card (used for both Yesterday's Results and Today's Schedule)
+    function buildGameCardHTML(game, isYesterday) {
+      const isFinal = game.statusState === 'post';
+      const isLive = game.statusState === 'in';
+
+      // Status badge top-right
+      let statusBadgeHTML = '';
+      if (isFinal) {
+        statusBadgeHTML = `<span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">${escapeHTML(game.statusDetail || 'Final')}</span>`;
+      } else if (isLive) {
+        statusBadgeHTML = `
+          <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-red-700 bg-red-50 border border-red-200 px-2 py-0.5 rounded-md">
+            <span class="w-1.5 h-1.5 rounded-full bg-red-600 animate-ping"></span>
+            ${escapeHTML(game.statusDetail || 'LIVE')}
+          </span>`;
+      } else {
+        statusBadgeHTML = `<span class="text-xs font-bold text-slate-800 tabular-nums">${escapeHTML(game.localTime)}</span>`;
+      }
+
+      const tvBadgeHTML = game.tvNetwork
+        ? `<span class="text-[11px] font-semibold text-slate-600 bg-slate-100 border border-slate-200/80 px-2 py-0.5 rounded-md">${escapeHTML(game.tvNetwork)}</span>`
+        : '';
+
+      const awayWinnerHighlight = isFinal && game.away.winner ? 'bg-emerald-50/80 -mx-4 px-4 py-1.5 rounded-xl border-l-4 border-emerald-600' : 'py-1';
+      const homeWinnerHighlight = isFinal && game.home.winner ? 'bg-emerald-50/80 -mx-4 px-4 py-1.5 rounded-xl border-l-4 border-emerald-600' : 'py-1';
+
+      const awayScore = (isFinal || isLive) ? game.away.score : '';
+      const homeScore = (isFinal || isLive) ? game.home.score : '';
+
+      return `
+        <article class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs hover:shadow-md transition-shadow flex flex-col justify-between gap-3">
+          <!-- Card Header: Time/Status & TV -->
+          <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
+            <div class="flex items-center gap-2">
+              ${statusBadgeHTML}
+              ${game.neutralSite ? '<span class="text-[10px] uppercase tracking-wider font-semibold text-slate-400">Neutral</span>' : ''}
+            </div>
+            <div>${tvBadgeHTML}</div>
+          </div>
+
+          <!-- Matchup Rows -->
+          <div class="space-y-1.5">
+            <!-- Away Team -->
+            <div class="flex items-center justify-between gap-3 ${awayWinnerHighlight}">
+              ${buildTeamIdentityHTML(game.away, isFinal && game.away.winner)}
+              <span class="font-display text-xl font-extrabold tabular-nums ${isFinal && game.away.winner ? 'text-emerald-700' : 'text-slate-800'}">
+                ${escapeHTML(awayScore)}
+              </span>
+            </div>
+
+            <!-- Home Team -->
+            <div class="flex items-center justify-between gap-3 ${homeWinnerHighlight}">
+              ${buildTeamIdentityHTML(game.home, isFinal && game.home.winner)}
+              <span class="font-display text-xl font-extrabold tabular-nums ${isFinal && game.home.winner ? 'text-emerald-700' : 'text-slate-800'}">
+                ${escapeHTML(homeScore)}
+              </span>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderDailyHub() {
+      const yGrid = document.getElementById('yesterday-games-grid');
+      const tGrid = document.getElementById('today-games-grid');
+
+      document.getElementById('yesterday-game-count').textContent =
+        `${state.yesterdayGames.length} ${state.yesterdayGames.length === 1 ? 'Game' : 'Games'}`;
+      document.getElementById('today-game-count').textContent =
+        `${state.todayGames.length} ${state.todayGames.length === 1 ? 'Game' : 'Games'}`;
+
+      if (state.yesterdayGames.length === 0) {
+        yGrid.innerHTML = `
+          <div class="col-span-full bg-white rounded-2xl border border-slate-200 p-8 text-center">
+            <p class="text-sm font-semibold text-slate-700">No watchlist teams played yesterday.</p>
+            <p class="text-xs text-slate-500 mt-1">Use the date selector in the header to check another game day.</p>
+          </div>`;
+      } else {
+        yGrid.innerHTML = state.yesterdayGames.map(g => buildGameCardHTML(g, true)).join('');
+      }
+
+      if (state.todayGames.length === 0) {
+        tGrid.innerHTML = `
+          <div class="col-span-full bg-white rounded-2xl border border-slate-200 p-8 text-center">
+            <p class="text-sm font-semibold text-slate-700">No watchlist teams are scheduled to play today.</p>
+            <p class="text-xs text-slate-500 mt-1">Check individual team schedules or conference tabs to see upcoming matchups.</p>
+          </div>`;
+      } else {
+        // Sort today's games: Live first, then Upcoming chronologically, then Completed
+        const orderWeight = { in: 0, pre: 1, post: 2 };
+        const sortedToday = [...state.todayGames].sort((a, b) => {
+          const wDiff = (orderWeight[a.statusState] ?? 1) - (orderWeight[b.statusState] ?? 1);
+          if (wDiff !== 0) return wDiff;
+          return new Date(a.date) - new Date(b.date);
+        });
+        tGrid.innerHTML = sortedToday.map(g => buildGameCardHTML(g, false)).join('');
+      }
+    }
+
+    function renderTop25Tab() {
+      document.getElementById('ap-poll-edition').textContent = state.pollHeadline;
+      const container = document.getElementById('top25-list-container');
+
+      // Filter AP Top 25 strictly to our 49 watchlist teams
+      const rankedWatchlist = state.apTop25All
+        .filter(item => item.watchlistTeam !== null)
+        .sort((a, b) => a.rank - b.rank);
+
+      if (rankedWatchlist.length === 0) {
+        container.innerHTML = `
+          <div class="py-12 text-center">
+            <p class="text-sm font-semibold text-slate-700">No watchlist teams are currently ranked in the AP Top 25.</p>
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = rankedWatchlist.map(item => {
+        const wt = item.watchlistTeam;
+        const prof = state.teamProfiles[wt.id] || {};
+        const recordDisplay = item.record || prof.overallRecord || '0-0';
+
+        return `
+          <div class="py-3.5 px-2 sm:px-4 flex items-center justify-between gap-4 hover:bg-slate-50 transition-colors rounded-xl">
+            <div class="flex items-center gap-3.5 min-w-0">
+              <div class="w-9 h-9 rounded-xl bg-navy text-white font-display text-lg font-extrabold flex items-center justify-center shrink-0 tabular-nums shadow-xs">
+                #${item.rank}
+              </div>
+              <img src="${escapeHTML(item.logo)}" alt="${escapeHTML(wt.name)}" class="w-9 h-9 object-contain shrink-0" />
+              <div class="min-w-0">
+                <button type="button" onclick="openTeamScheduleModal('${escapeHTML(wt.id)}')" class="text-base font-bold text-slate-900 hover:text-hardwood underline decoration-slate-300 hover:decoration-hardwood underline-offset-2 truncate text-left transition-colors">
+                  ${escapeHTML(wt.name)}
+                </button>
+                <div class="flex items-center gap-2 text-xs text-slate-500 mt-0.5">
+                  <span>${escapeHTML(prof.actualConf || wt.actualConf)}</span>
+                  <span>•</span>
+                  <span class="tabular-nums">Conf: ${escapeHTML(prof.confRecord || '0-0')}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="text-right shrink-0">
+              <span class="inline-block px-3 py-1 rounded-lg bg-slate-100 text-slate-800 text-xs sm:text-sm font-bold tabular-nums">
+                (${escapeHTML(recordDisplay)})
+              </span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderConferenceTab(tabName) {
+      const isMidMajors = tabName === 'Mid-Majors';
+      document.getElementById('conf-view-title').textContent = isMidMajors
+        ? 'Mid-Majors — Watchlist Standings'
+        : `${tabName} — Watchlist Standings`;
+
+      document.getElementById('conf-view-subtitle').textContent = isMidMajors
+        ? 'Conference rank and records for your 7 tracked mid-major programs across their respective leagues.'
+        : `Actual ${tabName} conference standing and records for your tracked teams.`;
+
+      const confColHeader = document.getElementById('conf-col-header');
+      if (isMidMajors) {
+        confColHeader.classList.remove('hidden');
+      } else {
+        confColHeader.classList.add('hidden');
+      }
+
+      // Filter watchlist teams belonging to this tab
+      const tabTeams = WATCHLIST_TEAMS
+        .filter(t => t.tab === tabName)
+        .map(t => ({
+          ...t,
+          profile: state.teamProfiles[t.id] || {},
+          apRank: state.apRanksById[t.id] || null
+        }))
+        .sort((a, b) => {
+          const rankA = a.profile.confRank ?? 999;
+          const rankB = b.profile.confRank ?? 999;
+          if (rankA !== rankB) return rankA - rankB;
+          return a.name.localeCompare(b.name);
+        });
+
+      document.getElementById('conf-team-count').textContent =
+        `${tabTeams.length} Tracked ${tabTeams.length === 1 ? 'Team' : 'Teams'}`;
+
+      const tbody = document.getElementById('conf-standings-tbody');
+      tbody.innerHTML = tabTeams.map(team => {
+        const p = team.profile;
+        const confRankBadge = p.confRank
+          ? `<span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-slate-100 text-slate-800 font-display text-base font-extrabold tabular-nums">#${p.confRank}</span>`
+          : `<span class="text-xs text-slate-400 font-medium">—</span>`;
+
+        const apRankPill = team.apRank
+          ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-hardwood/15 text-hardwood font-extrabold text-[11px] tabular-nums">#${team.apRank}</span>`
+          : '';
+
+        return `
+          <tr class="hover:bg-slate-50/90 transition-colors">
+            <td class="py-3.5 px-4 sm:px-6">${confRankBadge}</td>
+            <td class="py-3.5 px-4">
+              <div class="flex items-center gap-3">
+                <img src="${escapeHTML(p.logo || getTeamLogoUrl(team.id))}" alt="${escapeHTML(team.name)}" class="w-8 h-8 object-contain shrink-0" />
+                <div class="flex items-center gap-2 flex-wrap">
+                  ${apRankPill}
+                  <button type="button" onclick="openTeamScheduleModal('${escapeHTML(team.id)}')" class="font-bold text-slate-900 hover:text-hardwood underline decoration-slate-300 hover:decoration-hardwood underline-offset-2 text-left transition-colors">
+                    ${escapeHTML(team.name)}
+                  </button>
+                  <span class="text-xs text-slate-500 font-medium tabular-nums">(${escapeHTML(p.overallRecord || '0-0')})</span>
+                </div>
+              </div>
+            </td>
+            <td class="py-3.5 px-4 ${isMidMajors ? '' : 'hidden'}">
+              <span class="inline-block px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 text-xs font-semibold">
+                ${escapeHTML(p.actualConf || team.actualConf)}
+              </span>
+            </td>
+            <td class="py-3.5 px-4 text-right font-bold text-slate-800 tabular-nums">
+              ${escapeHTML(p.confRecord || '0-0')}
+            </td>
+            <td class="py-3.5 px-4 sm:px-6 text-right font-semibold text-slate-600 tabular-nums">
+              ${escapeHTML(p.overallRecord || '0-0')}
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    /**
+     * ============================================================================
+     * 6. INTERACTIVE TEAM SCHEDULE MODAL
+     * ============================================================================
+     */
+    async function openTeamScheduleModal(teamId) {
+      const team = WATCHLIST_BY_ID.get(String(teamId));
+      if (!team) return;
+
+      const prof = state.teamProfiles[team.id] || {};
+      const apRank = state.apRanksById[team.id] || null;
+
+      // Populate Modal Header immediately
+      document.getElementById('modal-team-logo').src = prof.logo || getTeamLogoUrl(team.id);
+      document.getElementById('modal-team-name').textContent = team.name;
+
+      const apBadge = document.getElementById('modal-ap-badge');
+      if (apRank) {
+        apBadge.textContent = `#${apRank}`;
+        apBadge.classList.remove('hidden');
+      } else {
+        apBadge.classList.add('hidden');
+      }
+
+      document.getElementById('modal-team-meta').textContent =
+        `${prof.actualConf || team.actualConf} • Overall: ${prof.overallRecord || '0-0'} • Conf: ${prof.confRecord || '0-0'}`;
+
+      // Show Modal & Loader
+      const modal = document.getElementById('schedule-modal');
+      const loader = document.getElementById('modal-loader');
+      const errBox = document.getElementById('modal-error');
+      const contentBox = document.getElementById('modal-schedule-content');
+
+      modal.classList.remove('hidden');
+      loader.classList.remove('hidden');
+      errBox.classList.add('hidden');
+      contentBox.classList.add('hidden');
+      document.body.classList.add('overflow-hidden');
+
+      try {
+        const schedData = await fetchJSON(`${ESPN_BASE}/teams/${team.id}/schedule`);
+        const events = schedData?.events || [];
+
+        // Update header record from schedule endpoint if fresher
+        const teamRecordSummary = schedData?.team?.recordSummary;
+        const standingSummary = schedData?.team?.standingSummary;
+        if (teamRecordSummary) {
+          document.getElementById('modal-team-meta').textContent =
+            `${prof.actualConf || team.actualConf} • Overall: ${teamRecordSummary}${standingSummary ? ` • ${standingSummary}` : ''}`;
+        }
+
+        const upcoming = [];
+        const completed = [];
+
+        events.forEach(ev => {
+          const comp = ev.competitions?.[0];
+          if (!comp || !Array.isArray(comp.competitors)) return;
+
+          const mySide = comp.competitors.find(c => String(c.team?.id) === String(team.id));
+          const oppSide = comp.competitors.find(c => String(c.team?.id) !== String(team.id));
+          if (!mySide || !oppSide) return;
+
+          const oppTeamObj = oppSide.team || {};
+          const oppWatchlist = matchWatchlistTeam(oppTeamObj);
+          const oppApRank = (oppWatchlist && state.apRanksById[oppWatchlist.id])
+            ? state.apRanksById[oppWatchlist.id]
+            : (oppSide.curatedRank?.current && oppSide.curatedRank.current <= 25 ? oppSide.curatedRank.current : null);
+
+          const oppRecordObj = (oppSide.records || []).find(r => r.type === 'total' || r.name === 'overall') || (oppSide.records || [])[0];
+          const oppRecord = oppRecordObj?.summary || (oppWatchlist && state.teamProfiles[oppWatchlist.id]?.overallRecord) || '';
+
+          const statusType = comp.status?.type || ev.status?.type || {};
+          const isCompleted = statusType.completed === true || statusType.state === 'post';
+
+          const gameDate = new Date(ev.date);
+          const dateLabel = !isNaN(gameDate)
+            ? gameDate.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
+            : 'TBD';
+          const timeLabel = !isNaN(gameDate)
+            ? gameDate.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+            : (statusType.shortDetail || 'TBD');
+
+          const tv = comp.broadcasts?.[0]?.names?.join(', ') || '';
+          const homeAwayPrefix = comp.neutralSite ? 'vs' : (mySide.homeAway === 'away' ? '@' : 'vs');
+
+          const myScore = mySide.score?.displayValue ?? mySide.score ?? '';
+          const oppScore = oppSide.score?.displayValue ?? oppSide.score ?? '';
+
+          const gameItem = {
+            dateLabel,
+            timeLabel,
+            homeAwayPrefix,
+            tv,
+            oppId: String(oppTeamObj.id || ''),
+            oppName: oppWatchlist ? oppWatchlist.shortName : (oppTeamObj.shortDisplayName || oppTeamObj.location || oppTeamObj.displayName || 'Opponent'),
+            oppLogo: oppTeamObj.logo || (oppTeamObj.logos && oppTeamObj.logos[0]?.href) || getTeamLogoUrl(oppTeamObj.id),
+            oppApRank,
+            oppRecord,
+            oppWatchlist,
+            isCompleted,
+            won: Boolean(mySide.winner),
+            myScore,
+            oppScore
+          };
+
+          if (isCompleted) {
+            completed.push(gameItem);
+          } else {
+            upcoming.push(gameItem);
+          }
+        });
+
+        // Show most recent completed games first
+        completed.reverse();
+
+        document.getElementById('modal-upcoming-count').textContent = `${upcoming.length} ${upcoming.length === 1 ? 'game' : 'games'}`;
+        document.getElementById('modal-completed-count').textContent = `${completed.length} ${completed.length === 1 ? 'game' : 'games'}`;
+
+        // Render Upcoming List
+        const upcomingEl = document.getElementById('modal-upcoming-list');
+        if (upcoming.length === 0) {
+          upcomingEl.innerHTML = `<div class="p-6 text-center text-xs text-slate-500">No upcoming games scheduled.</div>`;
+        } else {
+          upcomingEl.innerHTML = upcoming.map(g => `
+            <div class="p-3.5 sm:px-4 flex items-center justify-between gap-3 hover:bg-slate-50 transition-colors">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-20 sm:w-24 shrink-0">
+                  <p class="text-xs font-bold text-slate-800 tabular-nums">${escapeHTML(g.dateLabel)}</p>
+                  <p class="text-[11px] text-slate-500 tabular-nums">${escapeHTML(g.timeLabel)}</p>
+                </div>
+                <span class="text-xs font-bold text-slate-400 w-5 text-center shrink-0">${escapeHTML(g.homeAwayPrefix)}</span>
+                <img src="${escapeHTML(g.oppLogo)}" alt="${escapeHTML(g.oppName)}" onerror="this.src='https://a.espncdn.com/i/teamlogos/ncaa/500/default.png'" class="w-7 h-7 object-contain shrink-0" />
+                <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
+                  ${g.oppApRank ? `<span class="px-1.5 py-0.5 rounded bg-hardwood/15 text-hardwood font-extrabold text-[11px] tabular-nums">#${g.oppApRank}</span>` : ''}
+                  ${g.oppWatchlist
+                    ? `<button type="button" onclick="openTeamScheduleModal('${escapeHTML(g.oppWatchlist.id)}')" class="text-sm font-bold text-slate-900 hover:text-hardwood underline decoration-slate-300 underline-offset-2 truncate">${escapeHTML(g.oppName)}</button>`
+                    : `<span class="text-sm font-semibold text-slate-800 truncate">${escapeHTML(g.oppName)}</span>`
+                  }
+                  ${g.oppRecord ? `<span class="text-xs text-slate-500 tabular-nums">(${escapeHTML(g.oppRecord)})</span>` : ''}
+                </div>
+              </div>
+              <div class="shrink-0">
+                ${g.tv ? `<span class="text-[11px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md">${escapeHTML(g.tv)}</span>` : ''}
+              </div>
+            </div>
+          `).join('');
+        }
+
+        // Render Completed List
+        const completedEl = document.getElementById('modal-completed-list');
+        if (completed.length === 0) {
+          completedEl.innerHTML = `<div class="p-6 text-center text-xs text-slate-500">No completed games yet this season.</div>`;
+        } else {
+          completedEl.innerHTML = completed.map(g => {
+            const resultBadge = g.won
+              ? `<span class="inline-flex items-center justify-center w-6 h-6 rounded-md bg-emerald-100 text-emerald-800 font-extrabold text-xs">W</span>`
+              : `<span class="inline-flex items-center justify-center w-6 h-6 rounded-md bg-red-100 text-red-700 font-extrabold text-xs">L</span>`;
+
+            return `
+              <div class="p-3.5 sm:px-4 flex items-center justify-between gap-3 hover:bg-slate-50 transition-colors">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="w-16 sm:w-20 shrink-0 text-xs font-medium text-slate-500 tabular-nums">
+                    ${escapeHTML(g.dateLabel)}
+                  </div>
+                  <span class="text-xs font-bold text-slate-400 w-5 text-center shrink-0">${escapeHTML(g.homeAwayPrefix)}</span>
+                  <img src="${escapeHTML(g.oppLogo)}" alt="${escapeHTML(g.oppName)}" onerror="this.src='https://a.espncdn.com/i/teamlogos/ncaa/500/default.png'" class="w-7 h-7 object-contain shrink-0" />
+                  <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
+                    ${g.oppApRank ? `<span class="px-1.5 py-0.5 rounded bg-hardwood/15 text-hardwood font-extrabold text-[11px] tabular-nums">#${g.oppApRank}</span>` : ''}
+                    ${g.oppWatchlist
+                      ? `<button type="button" onclick="openTeamScheduleModal('${escapeHTML(g.oppWatchlist.id)}')" class="text-sm font-bold text-slate-900 hover:text-hardwood underline decoration-slate-300 underline-offset-2 truncate">${escapeHTML(g.oppName)}</button>`
+                      : `<span class="text-sm font-semibold text-slate-800 truncate">${escapeHTML(g.oppName)}</span>`
+                    }
+                    ${g.oppRecord ? `<span class="text-xs text-slate-500 tabular-nums">(${escapeHTML(g.oppRecord)})</span>` : ''}
+                  </div>
+                </div>
+                <div class="flex items-center gap-2.5 shrink-0">
+                  ${resultBadge}
+                  <span class="font-display text-base sm:text-lg font-extrabold text-slate-900 tabular-nums">
+                    ${escapeHTML(g.myScore)}-${escapeHTML(g.oppScore)}
+                  </span>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+
+        loader.classList.add('hidden');
+        contentBox.classList.remove('hidden');
+      } catch (err) {
+        console.error('Error loading schedule modal:', err);
+        loader.classList.add('hidden');
+        errBox.classList.remove('hidden');
+      }
+    }
+
+    function closeScheduleModal() {
+      document.getElementById('schedule-modal').classList.add('hidden');
+      document.body.classList.remove('overflow-hidden');
+    }
+
+    /**
+     * ============================================================================
+     * 7. EVENT LISTENERS & INITIALIZATION
+     * ============================================================================
+     */
+    document.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+
+      // Navigation Tab Switching
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.nav-tab').forEach(b => {
+            b.classList.remove('bg-hardwood', 'text-white', 'shadow-sm');
+            b.classList.add('text-slate-300', 'hover:text-white', 'hover:bg-slate-800');
+          });
+          btn.classList.remove('text-slate-300', 'hover:text-white', 'hover:bg-slate-800');
+          btn.classList.add('bg-hardwood', 'text-white', 'shadow-sm');
+
+          state.activeTab = btn.dataset.tab;
+          renderCurrentTab();
+        });
+      });
+
+      // Date Picker Override (allows testing any date while defaulting to local Today)
+      document.getElementById('base-date-picker').addEventListener('change', (e) => {
+        if (!e.target.value) return;
+        const [y, m, d] = e.target.value.split('-').map(Number);
+        state.baseDate = new Date(y, m - 1, d);
+        loadAllDashboardData();
+      });
+
+      // Manual Refresh & Retry Buttons
+      document.getElementById('refresh-btn').addEventListener('click', loadAllDashboardData);
+      document.getElementById('retry-fetch-btn').addEventListener('click', loadAllDashboardData);
+
+      // Modal Close Handlers
+      document.getElementById('close-modal-btn').addEventListener('click', closeScheduleModal);
+      document.getElementById('schedule-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'schedule-modal') closeScheduleModal();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeScheduleModal();
+      });
+
+      // Initial Live Data Sync
+      loadAllDashboardData();
+    });
+  </script>
+</body>
+</html>
+```[cite: 1]
